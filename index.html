@@ -4,197 +4,116 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Control de Avance de Obra</title>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --primary: #2563eb;
-      --primary-dark: #1d4ed8;
-      --bg: #f8fafc;
-      --surface: #ffffff;
-      --border: #e2e8f0;
-      --text: #1e293b;
-      --text-muted: #64748b;
-      --success: #16a34a;
-      --warning: #d97706;
-      --danger: #dc2626;
-      --radius: 10px;
-      --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+      --primary: #2563eb; --primary-dark: #1d4ed8;
+      --bg: #f8fafc; --surface: #ffffff; --border: #e2e8f0;
+      --text: #1e293b; --text-muted: #64748b;
+      --success: #16a34a; --warning: #d97706; --danger: #dc2626;
+      --radius: 10px; --shadow: 0 1px 3px rgba(0,0,0,0.08);
     }
     body { font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
-
-    /* ── SCREENS ── */
-    .screen { display: none; }
-    .screen.active { display: block; }
-
-    /* ── LOGIN ── */
-    #login-screen {
-      min-height: 100vh;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 1rem;
-    }
-    #login-screen.active { display: flex; }
-    .login-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 2.5rem 2rem;
-      width: 100%;
-      max-width: 400px;
-      box-shadow: var(--shadow);
-    }
-    .login-logo { font-size: 1.6rem; font-weight: 700; color: var(--primary); margin-bottom: 0.25rem; }
-    .login-sub { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 2rem; }
-    label { display: block; font-size: 0.85rem; font-weight: 500; margin-bottom: 0.3rem; color: var(--text-muted); }
-    input[type=email], input[type=password], input[type=number], input[type=date], select, textarea {
-      width: 100%;
-      padding: 0.6rem 0.8rem;
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      font-size: 0.95rem;
-      background: var(--surface);
-      color: var(--text);
-      margin-bottom: 1rem;
-      transition: border-color .15s;
-    }
-    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
-      padding: 0.65rem 1.2rem;
-      border: none; border-radius: 7px; font-size: 0.9rem; font-weight: 500;
-      cursor: pointer; transition: background .15s, opacity .15s;
-    }
-    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
-    .btn-outline:hover { background: #eff6ff; }
-    .btn-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
-    .error-msg { color: var(--danger); font-size: 0.82rem; margin-top: -0.5rem; margin-bottom: 0.75rem; }
-
-    /* ── NAV ── */
-    nav {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 0 1.5rem;
-      display: flex; align-items: center; justify-content: space-between;
-      height: 56px;
-      position: sticky; top: 0; z-index: 100;
-    }
-    .nav-brand { font-weight: 700; font-size: 1.05rem; color: var(--primary); }
-    .nav-right { display: flex; align-items: center; gap: 1rem; }
-    .nav-user { font-size: 0.85rem; color: var(--text-muted); }
-    .badge {
-      display: inline-block; padding: 0.15rem 0.6rem;
-      border-radius: 20px; font-size: 0.75rem; font-weight: 600;
-    }
-    .badge-supervisor { background: #dbeafe; color: #1d4ed8; }
-    .badge-jefe { background: #dcfce7; color: #15803d; }
-
-    /* ── LAYOUT ── */
-    main { max-width: 1000px; margin: 0 auto; padding: 2rem 1.25rem; }
-    .page-title { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.25rem; }
-    .page-sub { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1.75rem; }
-
-    /* ── CARDS ── */
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 1.5rem;
-      box-shadow: var(--shadow);
-      margin-bottom: 1.25rem;
-    }
-    .card-title { font-size: 1rem; font-weight: 600; margin-bottom: 1rem; }
-
-    /* ── STAT GRID ── */
-    .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
-    .stat-card {
-      background: var(--surface); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 1.25rem;
-      box-shadow: var(--shadow);
-    }
-    .stat-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 0.4rem; }
-    .stat-value { font-size: 2rem; font-weight: 700; color: var(--text); line-height: 1; }
-    .stat-unit { font-size: 0.9rem; color: var(--text-muted); margin-left: 0.2rem; }
-    .stat-trend { font-size: 0.8rem; margin-top: 0.35rem; }
-    .trend-up { color: var(--success); }
-    .trend-down { color: var(--danger); }
-
-    /* ── PROGRESS BAR ── */
-    .progress-wrap { margin: 0.5rem 0 1rem; }
-    .progress-label { display: flex; justify-content: space-between; font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.35rem; }
-    .progress-bar { height: 8px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
-    .progress-fill { height: 100%; border-radius: 99px; transition: width .5s ease; }
-    .fill-green { background: var(--success); }
-    .fill-yellow { background: var(--warning); }
-    .fill-red { background: var(--danger); }
-
-    /* ── TABLE ── */
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th { text-align: left; padding: 0.6rem 0.75rem; border-bottom: 2px solid var(--border); color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
-    td { padding: 0.65rem 0.75rem; border-bottom: 1px solid var(--border); }
-    tr:last-child td { border-bottom: none; }
-    tr:hover td { background: #f8fafc; }
-
-    /* ── FORM GRID ── */
-    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1rem; }
-    .form-grid .full { grid-column: 1 / -1; }
-    textarea { resize: vertical; min-height: 70px; }
-
-    /* ── ALERTS ── */
-    .alert { padding: 0.75rem 1rem; border-radius: 7px; font-size: 0.88rem; margin-bottom: 1rem; }
-    .alert-warning { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
-    .alert-success { background: #dcfce7; color: #14532d; border: 1px solid #86efac; }
-    .alert-info    { background: #dbeafe; color: #1e3a5f; border: 1px solid #93c5fd; }
-
-    /* ── CHART CONTAINER ── */
-    .chart-wrap { position: relative; height: 260px; }
-
-    /* ── ENTRIES LIST ── */
-    .entry-item {
-      display: flex; align-items: flex-start; justify-content: space-between;
-      padding: 0.85rem 0; border-bottom: 1px solid var(--border); gap: 1rem;
-    }
-    .entry-item:last-child { border-bottom: none; }
-    .entry-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.2rem; }
-    .tag { display: inline-block; padding: 0.15rem 0.55rem; border-radius: 5px; font-size: 0.75rem; font-weight: 500; }
-    .tag-blue { background: #dbeafe; color: #1d4ed8; }
-    .tag-green { background: #dcfce7; color: #15803d; }
-    .tag-orange { background: #ffedd5; color: #9a3412; }
-
-    /* ── RESPONSIVE ── */
-    @media (max-width: 600px) {
-      .form-grid { grid-template-columns: 1fr; }
-      .form-grid .full { grid-column: auto; }
-      .stat-value { font-size: 1.6rem; }
-    }
-    .spinner {
-      display: inline-block; width: 18px; height: 18px;
-      border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
-      border-radius: 50%; animation: spin .6s linear infinite; vertical-align: middle;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
     .hidden { display: none !important; }
+
+    /* LOGIN */
+    #login-screen { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:1rem; }
+    .login-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:2.5rem 2rem; width:100%; max-width:400px; box-shadow:var(--shadow); }
+    .login-logo { font-size:1.6rem; font-weight:700; color:var(--primary); margin-bottom:.25rem; }
+    .login-sub { color:var(--text-muted); font-size:.9rem; margin-bottom:2rem; }
+
+    /* FORMS */
+    label { display:block; font-size:.85rem; font-weight:500; margin-bottom:.3rem; color:var(--text-muted); }
+    input[type=email], input[type=password], input[type=number], input[type=date], select, textarea {
+      width:100%; padding:.6rem .8rem; border:1px solid var(--border); border-radius:7px;
+      font-size:.95rem; background:var(--surface); color:var(--text); margin-bottom:1rem; transition:border-color .15s;
+    }
+    input:focus, select:focus, textarea:focus { outline:none; border-color:var(--primary); }
+    textarea { resize:vertical; min-height:70px; }
+
+    /* BUTTONS */
+    .btn { display:inline-flex; align-items:center; justify-content:center; gap:.4rem; padding:.65rem 1.2rem; border:none; border-radius:7px; font-size:.9rem; font-weight:500; cursor:pointer; transition:background .15s; }
+    .btn-primary { background:var(--primary); color:#fff; width:100%; }
+    .btn-primary:hover { background:var(--primary-dark); }
+    .btn-outline { background:transparent; color:var(--primary); border:1px solid var(--primary); }
+    .btn-outline:hover { background:#eff6ff; }
+
+    /* NAV */
+    nav { background:var(--surface); border-bottom:1px solid var(--border); padding:0 1.5rem; display:flex; align-items:center; justify-content:space-between; height:56px; position:sticky; top:0; z-index:100; }
+    .nav-brand { font-weight:700; font-size:1.05rem; color:var(--primary); }
+    .nav-right { display:flex; align-items:center; gap:1rem; }
+    .nav-user { font-size:.85rem; color:var(--text-muted); }
+    .badge { display:inline-block; padding:.15rem .6rem; border-radius:20px; font-size:.75rem; font-weight:600; }
+    .badge-supervisor { background:#dbeafe; color:#1d4ed8; }
+    .badge-jefe { background:#dcfce7; color:#15803d; }
+
+    /* LAYOUT */
+    main { max-width:1000px; margin:0 auto; padding:2rem 1.25rem; }
+    .page-title { font-size:1.4rem; font-weight:700; margin-bottom:.25rem; }
+    .page-sub { color:var(--text-muted); font-size:.9rem; margin-bottom:1.75rem; }
+
+    /* CARDS */
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.5rem; box-shadow:var(--shadow); margin-bottom:1.25rem; }
+    .card-title { font-size:1rem; font-weight:600; margin-bottom:1rem; }
+
+    /* STATS */
+    .stat-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:1rem; margin-bottom:1.5rem; }
+    .stat-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.25rem; box-shadow:var(--shadow); }
+    .stat-label { font-size:.78rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:.05em; margin-bottom:.4rem; }
+    .stat-value { font-size:2rem; font-weight:700; color:var(--text); line-height:1; }
+    .stat-unit { font-size:.9rem; color:var(--text-muted); margin-left:.2rem; }
+
+    /* PROGRESS */
+    .progress-bar { height:8px; background:#e2e8f0; border-radius:99px; overflow:hidden; margin-top:.4rem; }
+    .progress-fill { height:100%; border-radius:99px; transition:width .5s ease; }
+    .fill-green { background:var(--success); }
+    .fill-yellow { background:var(--warning); }
+    .fill-red { background:var(--danger); }
+
+    /* TABLE */
+    table { width:100%; border-collapse:collapse; font-size:.88rem; }
+    th { text-align:left; padding:.6rem .75rem; border-bottom:2px solid var(--border); color:var(--text-muted); font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; font-weight:600; }
+    td { padding:.65rem .75rem; border-bottom:1px solid var(--border); }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:#f8fafc; }
+
+    /* FORM GRID */
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 1rem; }
+    .form-grid .full { grid-column:1 / -1; }
+
+    /* ALERTS */
+    .alert { padding:.75rem 1rem; border-radius:7px; font-size:.88rem; margin-bottom:1rem; }
+    .alert-warning { background:#fef3c7; color:#92400e; border:1px solid #fcd34d; }
+    .alert-success { background:#dcfce7; color:#14532d; border:1px solid #86efac; }
+
+    /* ENTRIES */
+    .entry-item { display:flex; align-items:flex-start; justify-content:space-between; padding:.85rem 0; border-bottom:1px solid var(--border); gap:1rem; }
+    .entry-item:last-child { border-bottom:none; }
+    .entry-meta { font-size:.78rem; color:var(--text-muted); margin-top:.2rem; }
+    .tag { display:inline-block; padding:.15rem .55rem; border-radius:5px; font-size:.75rem; font-weight:500; }
+    .tag-blue { background:#dbeafe; color:#1d4ed8; }
+    .tag-green { background:#dcfce7; color:#15803d; }
+    .tag-orange { background:#ffedd5; color:#9a3412; }
+
+    .chart-wrap { position:relative; height:260px; }
+    .error-msg { color:var(--danger); font-size:.82rem; margin-top:-.5rem; margin-bottom:.75rem; }
+    .spinner { display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .6s linear infinite; vertical-align:middle; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @media (max-width:600px) { .form-grid { grid-template-columns:1fr; } .form-grid .full { grid-column:auto; } }
   </style>
 </head>
 <body>
 
-<!-- ════════════════════════════════════
-     PANTALLA DE LOGIN
-════════════════════════════════════ -->
-<div id="login-screen" class="screen">
+<!-- LOGIN -->
+<div id="login-screen">
   <div class="login-card">
     <div class="login-logo">🏗️ ObraControl</div>
     <p class="login-sub">Sistema de avance de obra</p>
     <div id="login-error" class="error-msg hidden"></div>
-    <label for="email">Correo electrónico</label>
+    <label>Correo electrónico</label>
     <input type="email" id="email" placeholder="usuario@empresa.com"/>
-    <label for="password">Contraseña</label>
+    <label>Contraseña</label>
     <input type="password" id="password" placeholder="••••••••"/>
     <button class="btn btn-primary" onclick="doLogin()">
       <span id="login-spinner" class="spinner hidden"></span>
@@ -203,9 +122,7 @@
   </div>
 </div>
 
-<!-- ════════════════════════════════════
-     NAV (visible cuando logueado)
-════════════════════════════════════ -->
+<!-- NAV -->
 <nav id="app-nav" class="hidden">
   <div class="nav-brand">🏗️ ObraControl</div>
   <div class="nav-right">
@@ -215,33 +132,21 @@
   </div>
 </nav>
 
-<!-- ════════════════════════════════════
-     VISTA JEFE DE CUADRILLA
-════════════════════════════════════ -->
-<div id="jefe-screen" class="screen hidden">
+<!-- VISTA JEFE -->
+<div id="jefe-screen" class="hidden">
   <main>
     <div class="page-title">Registrar avance</div>
-    <p class="page-sub" id="jefe-cuadrilla-label">Cuadrilla — </p>
-
-    <!-- Formulario de ingreso -->
+    <p class="page-sub" id="jefe-cuadrilla-label">Cuadrilla —</p>
     <div class="card">
       <div class="card-title">Nuevo reporte de producción</div>
       <div id="form-error" class="error-msg hidden"></div>
       <div id="form-success" class="alert alert-success hidden"></div>
       <div class="form-grid">
-        <div>
-          <label>Fecha</label>
-          <input type="date" id="f-fecha"/>
+        <div><label>Fecha</label><input type="date" id="f-fecha"/></div>
+        <div><label>Turno</label>
+          <select id="f-turno"><option value="dia">Día</option><option value="noche">Noche</option></select>
         </div>
-        <div>
-          <label>Turno</label>
-          <select id="f-turno">
-            <option value="dia">Día</option>
-            <option value="noche">Noche</option>
-          </select>
-        </div>
-        <div>
-          <label>Actividad</label>
+        <div><label>Actividad</label>
           <select id="f-actividad">
             <option value="">— seleccionar —</option>
             <option value="excavacion">Excavación</option>
@@ -254,113 +159,65 @@
             <option value="otro">Otro</option>
           </select>
         </div>
-        <div>
-          <label>Unidad</label>
+        <div><label>Unidad</label>
           <select id="f-unidad">
-            <option value="m3">m³</option>
-            <option value="m2">m²</option>
-            <option value="ml">ml</option>
-            <option value="kg">kg</option>
-            <option value="und">und</option>
+            <option value="m3">m³</option><option value="m2">m²</option>
+            <option value="ml">ml</option><option value="kg">kg</option><option value="und">und</option>
           </select>
         </div>
-        <div>
-          <label>Cantidad ejecutada</label>
-          <input type="number" id="f-cantidad" min="0" step="0.1" placeholder="0.00"/>
-        </div>
-        <div>
-          <label>Meta del turno</label>
-          <input type="number" id="f-meta" min="0" step="0.1" placeholder="0.00"/>
-        </div>
-        <div class="full">
-          <label>Observaciones (opcional)</label>
-          <textarea id="f-obs" placeholder="Dificultades, condiciones especiales, etc."></textarea>
-        </div>
+        <div><label>Cantidad ejecutada</label><input type="number" id="f-cantidad" min="0" step="0.1" placeholder="0.00"/></div>
+        <div><label>Meta del turno</label><input type="number" id="f-meta" min="0" step="0.1" placeholder="0.00"/></div>
+        <div class="full"><label>Observaciones (opcional)</label><textarea id="f-obs" placeholder="Dificultades, condiciones especiales..."></textarea></div>
       </div>
       <button class="btn btn-primary" style="max-width:220px" onclick="submitReport()">
         <span id="submit-spinner" class="spinner hidden"></span>
         Guardar reporte
       </button>
     </div>
-
-    <!-- Historial de reportes del jefe -->
     <div class="card">
       <div class="card-title">Mis reportes recientes</div>
-      <div id="jefe-historial">
-        <p style="color:var(--text-muted);font-size:.9rem">Cargando...</p>
-      </div>
+      <div id="jefe-historial"><p style="color:var(--text-muted);font-size:.9rem">Cargando...</p></div>
     </div>
   </main>
 </div>
 
-<!-- ════════════════════════════════════
-     VISTA SUPERVISOR
-════════════════════════════════════ -->
-<div id="supervisor-screen" class="screen hidden">
+<!-- VISTA SUPERVISOR -->
+<div id="supervisor-screen" class="hidden">
   <main>
     <div class="page-title">Dashboard de avance</div>
     <p class="page-sub" id="sup-fecha-label"></p>
-
-    <!-- KPIs -->
-    <div class="stat-grid" id="kpi-grid">
+    <div class="stat-grid">
       <div class="stat-card">
         <div class="stat-label">Avance global</div>
         <div><span class="stat-value" id="kpi-avance">—</span><span class="stat-unit">%</span></div>
-        <div class="progress-wrap" style="margin-top:.6rem">
-          <div class="progress-bar"><div class="progress-fill fill-green" id="kpi-bar" style="width:0%"></div></div>
-        </div>
+        <div class="progress-bar"><div class="progress-fill fill-green" id="kpi-bar" style="width:0%"></div></div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Reportes hoy</div>
-        <div><span class="stat-value" id="kpi-reportes">—</span></div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Cuadrillas activas</div>
-        <div><span class="stat-value" id="kpi-cuadrillas">—</span></div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Rendimiento promedio</div>
-        <div><span class="stat-value" id="kpi-rendimiento">—</span><span class="stat-unit">%</span></div>
-      </div>
+      <div class="stat-card"><div class="stat-label">Reportes hoy</div><div class="stat-value" id="kpi-reportes">—</div></div>
+      <div class="stat-card"><div class="stat-label">Cuadrillas activas hoy</div><div class="stat-value" id="kpi-cuadrillas">—</div></div>
+      <div class="stat-card"><div class="stat-label">Rendimiento promedio</div><div><span class="stat-value" id="kpi-rendimiento">—</span><span class="stat-unit">%</span></div></div>
     </div>
-
-    <!-- Alertas -->
     <div id="alertas-container"></div>
-
-    <!-- Gráfico producción diaria -->
     <div class="card">
-      <div class="card-title">Producción diaria (últimos 7 días)</div>
-      <div class="chart-wrap">
-        <canvas id="chart-produccion"></canvas>
-      </div>
+      <div class="card-title">Producción diaria — últimos 7 días</div>
+      <div class="chart-wrap"><canvas id="chart-produccion"></canvas></div>
     </div>
-
-    <!-- Tabla por cuadrilla -->
     <div class="card">
       <div class="card-title">Rendimiento por cuadrilla</div>
-      <div id="tabla-cuadrillas">
-        <p style="color:var(--text-muted);font-size:.9rem">Cargando datos...</p>
-      </div>
+      <div id="tabla-cuadrillas"><p style="color:var(--text-muted);font-size:.9rem">Cargando...</p></div>
     </div>
-
-    <!-- Últimos reportes -->
     <div class="card">
       <div class="card-title">Últimos reportes recibidos</div>
-      <div id="ultimos-reportes">
-        <p style="color:var(--text-muted);font-size:.9rem">Cargando...</p>
-      </div>
+      <div id="ultimos-reportes"><p style="color:var(--text-muted);font-size:.9rem">Cargando...</p></div>
     </div>
   </main>
 </div>
 
-<!-- ════════════════════════════════════
-     FIREBASE + LÓGICA
-════════════════════════════════════ -->
-<script>
-// ┌───────────────     ──────────────────────┐
-// │  CONFIGURACIÓN FIREBASE             │
-// │  Reemplaza con tus propios valores  │
-// └─────────────────────────────────────┘
+<script type="module">
+import { initializeApp }                        from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+                                                from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
+import { getFirestore, collection, doc, getDoc, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp }
+                                                from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCb5a5_HDPEvJVfB5z40MhPeQIFZcNbg9M",
@@ -371,101 +228,88 @@ const firebaseConfig = {
   appId: "1:5158059762:web:9cd7d72e245308e92a5a6b"
 };
 
-firebase.initializeApp(firebaseConfig);
-const auth = firebase.auth();
-const db   = firebase.firestore();
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getFirestore(app);
 
-let currentUser = null;
-let currentRole = null;
-let chartProduccion = null;
+// ── HELPERS ──────────────────────────────────────────
+const $  = id => document.getElementById(id);
+const show = id => $(id).classList.remove('hidden');
+const hide = id => $(id).classList.add('hidden');
 
-// ── HELPERS ───────────────────────────
-const $ = id => document.getElementById(id);
-const show  = id => $(id).classList.remove('hidden');
-const hide  = id => $(id).classList.add('hidden');
-function showScreen(name) {
-  ['login-screen','jefe-screen','supervisor-screen'].forEach(s => {
-    const el = $(s);
-    el.style.display = 'none';
-  });
-  const target = $(name + '-screen') || $(name);
-  if (target) target.style.display = '';
-  if (name !== 'login') {
-    show('app-nav');
-  } else {
-    hide('app-nav');
-  }
-}
-
-function fmtDate(d) {
-  return new Date(d).toLocaleDateString('es-PE', {day:'2-digit',month:'short',year:'numeric'});
-}
-function today() {
-  return new Date().toISOString().slice(0,10);
-}
-function actividadLabel(v) {
-  const m = {excavacion:'Excavación',concreto:'Vaciado de concreto',encofrado:'Encofrado',
+function today() { return new Date().toISOString().slice(0,10); }
+function fmtDate(d) { return new Date(d + 'T12:00:00').toLocaleDateString('es-PE',{day:'2-digit',month:'short',year:'numeric'}); }
+function actLabel(v) {
+  return {excavacion:'Excavación',concreto:'Vaciado de concreto',encofrado:'Encofrado',
     acero:'Habilitado de acero',relleno:'Relleno y compactación',acabados:'Acabados',
-    instalaciones:'Instalaciones',otro:'Otro'};
-  return m[v] || v;
+    instalaciones:'Instalaciones',otro:'Otro'}[v] || v;
 }
 
-// ── AUTH ──────────────────────────────
-auth.onAuthStateChanged(async user => {
-  if (!user) { showScreen('login'); return; }
-  currentUser = user;
-  // Obtener rol desde Firestore (colección "usuarios")
-  const snap = await db.collection('usuarios').doc(user.uid).get();
-  if (!snap.exists) { alert('Usuario no configurado. Contacta al administrador.'); auth.signOut(); return; }
+function showSection(name) {
+  ['login-screen','jefe-screen','supervisor-screen'].forEach(id => hide(id));
+  show(name);
+  name === 'login-screen' ? hide('app-nav') : show('app-nav');
+}
+
+// ── AUTH ──────────────────────────────────────────────
+let chartInst = null;
+
+onAuthStateChanged(auth, async user => {
+  if (!user) { showSection('login-screen'); return; }
+
+  const snap = await getDoc(doc(db, 'usuarios', user.uid));
+  if (!snap.exists()) {
+    alert('Usuario no configurado. Contacta al administrador.');
+    await signOut(auth); return;
+  }
   const data = snap.data();
-  currentRole = data.rol; // "jefe" | "supervisor"
+  const rol  = data.rol;
 
   $('nav-user-name').textContent = data.nombre || user.email;
-  $('nav-badge').textContent = currentRole === 'supervisor' ? 'Supervisor' : 'Jefe de cuadrilla';
-  $('nav-badge').className = 'badge ' + (currentRole === 'supervisor' ? 'badge-supervisor' : 'badge-jefe');
+  $('nav-badge').textContent  = rol === 'supervisor' ? 'Supervisor' : 'Jefe de cuadrilla';
+  $('nav-badge').className    = 'badge ' + (rol === 'supervisor' ? 'badge-supervisor' : 'badge-jefe');
 
-  if (currentRole === 'jefe') {
+  if (rol === 'jefe') {
     $('jefe-cuadrilla-label').textContent = 'Cuadrilla — ' + (data.cuadrilla || 'Sin asignar');
     $('f-fecha').value = today();
-    showScreen('jefe');
-    loadJefeHistorial(user.uid);
+    showSection('jefe-screen');
+    loadHistorial(user.uid);
   } else {
     const hoy = new Date().toLocaleDateString('es-PE',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
     $('sup-fecha-label').textContent = hoy.charAt(0).toUpperCase() + hoy.slice(1);
-    showScreen('supervisor');
-    loadSupervisorDashboard();
+    showSection('supervisor-screen');
+    loadDashboard();
   }
 });
 
-async function doLogin() {
+// ── LOGIN / LOGOUT ────────────────────────────────────
+window.doLogin = async () => {
+  hide('login-error');
   const email = $('email').value.trim();
   const pass  = $('password').value;
-  hide('login-error');
   if (!email || !pass) { $('login-error').textContent = 'Completa todos los campos.'; show('login-error'); return; }
   show('login-spinner');
   try {
-    await auth.signInWithEmailAndPassword(email, pass);
+    await signInWithEmailAndPassword(auth, email, pass);
   } catch(e) {
     hide('login-spinner');
     $('login-error').textContent = 'Correo o contraseña incorrectos.';
     show('login-error');
   }
-}
+};
 
-function doLogout() {
-  auth.signOut();
-}
+window.doLogout = () => signOut(auth);
 
-// ── JEFE: GUARDAR REPORTE ──────────────
-async function submitReport() {
+// ── JEFE: GUARDAR REPORTE ─────────────────────────────
+window.submitReport = async () => {
   hide('form-error'); hide('form-success');
-  const fecha    = $('f-fecha').value;
-  const turno    = $('f-turno').value;
-  const actividad= $('f-actividad').value;
-  const unidad   = $('f-unidad').value;
-  const cantidad = parseFloat($('f-cantidad').value);
-  const meta     = parseFloat($('f-meta').value);
-  const obs      = $('f-obs').value.trim();
+  const fecha     = $('f-fecha').value;
+  const turno     = $('f-turno').value;
+  const actividad = $('f-actividad').value;
+  const unidad    = $('f-unidad').value;
+  const cantidad  = parseFloat($('f-cantidad').value);
+  const meta      = parseFloat($('f-meta').value);
+  const obs       = $('f-obs').value.trim();
 
   if (!fecha || !actividad || isNaN(cantidad) || isNaN(meta) || meta <= 0) {
     $('form-error').textContent = 'Completa todos los campos obligatorios.';
@@ -473,218 +317,139 @@ async function submitReport() {
   }
 
   show('submit-spinner');
-  const snap = await db.collection('usuarios').doc(currentUser.uid).get();
-  const userData = snap.data();
+  const userSnap = await getDoc(doc(db, 'usuarios', auth.currentUser.uid));
+  const ud = userSnap.data();
   const rendimiento = Math.round((cantidad / meta) * 100);
 
-  await db.collection('reportes').add({
-    uid:         currentUser.uid,
-    nombre:      userData.nombre || currentUser.email,
-    cuadrilla:   userData.cuadrilla || 'Sin nombre',
-    fecha,
-    turno,
-    actividad,
-    unidad,
-    cantidad,
-    meta,
-    rendimiento,
-    obs,
-    creadoEn: firebase.firestore.FieldValue.serverTimestamp()
+  await addDoc(collection(db, 'reportes'), {
+    uid: auth.currentUser.uid,
+    nombre: ud.nombre || auth.currentUser.email,
+    cuadrilla: ud.cuadrilla || 'Sin nombre',
+    fecha, turno, actividad, unidad, cantidad, meta, rendimiento, obs,
+    creadoEn: serverTimestamp()
   });
 
   hide('submit-spinner');
   $('form-success').textContent = '✓ Reporte guardado correctamente.';
   show('form-success');
   $('f-cantidad').value = ''; $('f-meta').value = ''; $('f-obs').value = '';
-  loadJefeHistorial(currentUser.uid);
   setTimeout(() => hide('form-success'), 4000);
-}
+};
 
-// ── JEFE: HISTORIAL ───────────────────
-function loadJefeHistorial(uid) {
-  db.collection('reportes')
-    .where('uid','==',uid)
-    .orderBy('creadoEn','desc')
-    .limit(10)
-    .onSnapshot(snap => {
-      const el = $('jefe-historial');
-      if (snap.empty) { el.innerHTML = '<p style="color:var(--text-muted);font-size:.9rem">Sin reportes aún.</p>'; return; }
-      el.innerHTML = snap.docs.map(d => {
-        const r = d.data();
-        const rend = r.rendimiento;
-        const color = rend >= 90 ? 'tag-green' : rend >= 70 ? 'tag-blue' : 'tag-orange';
-        return `<div class="entry-item">
-          <div>
-            <strong>${actividadLabel(r.actividad)}</strong>
-            <div class="entry-meta">${fmtDate(r.fecha)} · ${r.turno} · ${r.cuadrilla}</div>
-          </div>
-          <div style="text-align:right;white-space:nowrap">
-            <div style="font-weight:600">${r.cantidad} ${r.unidad}</div>
-            <span class="tag ${color}" style="margin-top:.3rem;display:inline-block">${rend}%</span>
-          </div>
-        </div>`;
-      }).join('');
-    });
-}
-
-// ── SUPERVISOR: DASHBOARD ─────────────
-function loadSupervisorDashboard() {
-  db.collection('reportes')
-    .orderBy('creadoEn','desc')
-    .onSnapshot(snap => {
-      const reportes = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-      calcKPIs(reportes);
-      renderAlertas(reportes);
-      renderChart(reportes);
-      renderTablaCuadrillas(reportes);
-      renderUltimosReportes(reportes);
-    });
-}
-
-function calcKPIs(reportes) {
-  const hoy = today();
-  const hoyReportes = reportes.filter(r => r.fecha === hoy);
-  const cuadrillas = [...new Set(reportes.map(r => r.cuadrilla))];
-  const cuadrillasHoy = [...new Set(hoyReportes.map(r => r.cuadrilla))];
-  const promedioRend = reportes.length
-    ? Math.round(reportes.reduce((s,r) => s + (r.rendimiento||0), 0) / reportes.length)
-    : 0;
-  const avanceGlobal = promedioRend;
-
-  $('kpi-avance').textContent = avanceGlobal;
-  $('kpi-reportes').textContent = hoyReportes.length;
-  $('kpi-cuadrillas').textContent = cuadrillasHoy.length;
-  $('kpi-rendimiento').textContent = promedioRend;
-
-  const bar = $('kpi-bar');
-  bar.style.width = Math.min(avanceGlobal, 100) + '%';
-  bar.className = 'progress-fill ' + (avanceGlobal >= 80 ? 'fill-green' : avanceGlobal >= 60 ? 'fill-yellow' : 'fill-red');
-}
-
-function renderAlertas(reportes) {
-  const hoy = today();
-  const cuadrillas = [...new Set(reportes.map(r => r.cuadrilla))];
-  const hoySet = new Set(reportes.filter(r => r.fecha === hoy).map(r => r.cuadrilla));
-  const sinReporte = cuadrillas.filter(c => !hoySet.has(c));
-
-  const bajoRendimiento = [...new Map(
-    reportes.filter(r => r.rendimiento < 70)
-      .sort((a,b) => (b.creadoEn?.seconds||0)-(a.creadoEn?.seconds||0))
-      .map(r => [r.cuadrilla, r])
-  ).values()];
-
-  let html = '';
-  if (sinReporte.length)
-    html += `<div class="alert alert-warning">⚠️ Sin reporte hoy: <strong>${sinReporte.join(', ')}</strong></div>`;
-  bajoRendimiento.forEach(r => {
-    html += `<div class="alert alert-warning">📉 ${r.cuadrilla}: rendimiento bajo (${r.rendimiento}%) en ${actividadLabel(r.actividad)} — ${fmtDate(r.fecha)}</div>`;
+// ── JEFE: HISTORIAL ───────────────────────────────────
+function loadHistorial(uid) {
+  const q = query(collection(db,'reportes'), where('uid','==',uid), orderBy('creadoEn','desc'), limit(10));
+  onSnapshot(q, snap => {
+    const el = $('jefe-historial');
+    if (snap.empty) { el.innerHTML = '<p style="color:var(--text-muted);font-size:.9rem">Sin reportes aún.</p>'; return; }
+    el.innerHTML = snap.docs.map(d => {
+      const r = d.data();
+      const c = r.rendimiento >= 90 ? 'tag-green' : r.rendimiento >= 70 ? 'tag-blue' : 'tag-orange';
+      return `<div class="entry-item">
+        <div><strong>${actLabel(r.actividad)}</strong>
+          <div class="entry-meta">${fmtDate(r.fecha)} · ${r.turno} · ${r.cuadrilla}</div></div>
+        <div style="text-align:right;white-space:nowrap">
+          <div style="font-weight:600">${r.cantidad} ${r.unidad}</div>
+          <span class="tag ${c}">${r.rendimiento}%</span></div>
+      </div>`;
+    }).join('');
   });
-  if (!html) html = `<div class="alert alert-success">✓ Todo en orden. No hay alertas activas.</div>`;
+}
+
+// ── SUPERVISOR: DASHBOARD ─────────────────────────────
+function loadDashboard() {
+  const q = query(collection(db,'reportes'), orderBy('creadoEn','desc'));
+  onSnapshot(q, snap => {
+    const rs = snap.docs.map(d => ({id:d.id,...d.data()}));
+    calcKPIs(rs);
+    renderAlertas(rs);
+    renderChart(rs);
+    renderTabla(rs);
+    renderUltimos(rs);
+  });
+}
+
+function calcKPIs(rs) {
+  const hoy = today();
+  const hoyRs = rs.filter(r => r.fecha === hoy);
+  const cuaHoy = new Set(hoyRs.map(r => r.cuadrilla)).size;
+  const prom = rs.length ? Math.round(rs.reduce((s,r) => s+(r.rendimiento||0),0)/rs.length) : 0;
+  $('kpi-avance').textContent = prom;
+  $('kpi-reportes').textContent = hoyRs.length;
+  $('kpi-cuadrillas').textContent = cuaHoy;
+  $('kpi-rendimiento').textContent = prom;
+  const bar = $('kpi-bar');
+  bar.style.width = Math.min(prom,100)+'%';
+  bar.className = 'progress-fill '+(prom>=80?'fill-green':prom>=60?'fill-yellow':'fill-red');
+}
+
+function renderAlertas(rs) {
+  const hoy = today();
+  const todas = [...new Set(rs.map(r => r.cuadrilla))];
+  const hoySet = new Set(rs.filter(r => r.fecha===hoy).map(r => r.cuadrilla));
+  const sinRep = todas.filter(c => !hoySet.has(c));
+  const bajos = [...new Map(rs.filter(r=>r.rendimiento<70)
+    .sort((a,b)=>(b.creadoEn?.seconds||0)-(a.creadoEn?.seconds||0))
+    .map(r=>[r.cuadrilla,r])).values()];
+  let html = '';
+  if (sinRep.length) html += `<div class="alert alert-warning">⚠️ Sin reporte hoy: <strong>${sinRep.join(', ')}</strong></div>`;
+  bajos.forEach(r => { html += `<div class="alert alert-warning">📉 ${r.cuadrilla}: rendimiento bajo (${r.rendimiento}%) — ${actLabel(r.actividad)}</div>`; });
+  if (!html) html = `<div class="alert alert-success">✓ Sin alertas activas.</div>`;
   $('alertas-container').innerHTML = html;
 }
 
-function renderChart(reportes) {
-  // Últimos 7 días
-  const dias = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date(); d.setDate(d.getDate() - i);
-    dias.push(d.toISOString().slice(0,10));
-  }
-  const labels = dias.map(d => {
-    const [y,m,dd] = d.split('-');
-    return dd + '/' + m;
+function renderChart(rs) {
+  const dias = Array.from({length:7},(_,i)=>{ const d=new Date(); d.setDate(d.getDate()-6+i); return d.toISOString().slice(0,10); });
+  const labels = dias.map(d => d.slice(5).replace('-','/'));
+  const data   = dias.map(dia => {
+    const del = rs.filter(r=>r.fecha===dia);
+    return del.length ? Math.round(del.reduce((s,r)=>s+(r.rendimiento||0),0)/del.length) : 0;
   });
-  const totales = dias.map(dia => {
-    const del_dia = reportes.filter(r => r.fecha === dia);
-    if (!del_dia.length) return 0;
-    return Math.round(del_dia.reduce((s,r) => s + (r.rendimiento||0), 0) / del_dia.length);
-  });
-
-  if (chartProduccion) chartProduccion.destroy();
-  chartProduccion = new Chart($('chart-produccion'), {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: [{
-        label: 'Rendimiento promedio (%)',
-        data: totales,
-        backgroundColor: totales.map(v => v >= 80 ? '#16a34a' : v >= 60 ? '#d97706' : '#dc2626'),
-        borderRadius: 5,
-        borderSkipped: false
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false } },
-      scales: {
-        y: { beginAtZero: true, max: 120, grid: { color: '#f1f5f9' },
-             ticks: { callback: v => v + '%', font: { size: 11 } } },
-        x: { grid: { display: false }, ticks: { font: { size: 11 } } }
-      }
-    }
+  if (chartInst) chartInst.destroy();
+  chartInst = new Chart($('chart-produccion'),{
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Rendimiento (%)', data,
+      backgroundColor: data.map(v=>v>=80?'#16a34a':v>=60?'#d97706':'#dc2626'),
+      borderRadius:5, borderSkipped:false }] },
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{ y:{beginAtZero:true,max:120,grid:{color:'#f1f5f9'},ticks:{callback:v=>v+'%',font:{size:11}}},
+               x:{grid:{display:false},ticks:{font:{size:11}}} } }
   });
 }
 
-function renderTablaCuadrillas(reportes) {
-  const cuadrillas = [...new Set(reportes.map(r => r.cuadrilla))];
-  if (!cuadrillas.length) {
-    $('tabla-cuadrillas').innerHTML = '<p style="color:var(--text-muted);font-size:.9rem">Sin datos.</p>';
-    return;
-  }
+function renderTabla(rs) {
+  const cuadrillas = [...new Set(rs.map(r=>r.cuadrilla))];
+  if (!cuadrillas.length) { $('tabla-cuadrillas').innerHTML='<p style="color:var(--text-muted);font-size:.9rem">Sin datos.</p>'; return; }
   const rows = cuadrillas.map(c => {
-    const rs = reportes.filter(r => r.cuadrilla === c);
-    const prom = Math.round(rs.reduce((s,r) => s + (r.rendimiento||0), 0) / rs.length);
-    const ultimo = rs.reduce((a,b) => (a.creadoEn?.seconds||0) > (b.creadoEn?.seconds||0) ? a : b);
-    const color = prom >= 80 ? 'var(--success)' : prom >= 60 ? 'var(--warning)' : 'var(--danger)';
-    return { c, prom, total: rs.length, ultimaFecha: ultimo.fecha, color };
-  }).sort((a,b) => b.prom - a.prom);
-
-  $('tabla-cuadrillas').innerHTML = `
-    <table>
-      <thead>
-        <tr>
-          <th>Cuadrilla</th>
-          <th>Rendimiento prom.</th>
-          <th>Reportes</th>
-          <th>Último reporte</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rows.map((r,i) => `
-          <tr>
-            <td><strong>${r.c}</strong>${i === 0 ? ' 🥇' : ''}</td>
-            <td>
-              <span style="color:${r.color};font-weight:600">${r.prom}%</span>
-              <div class="progress-bar" style="margin-top:4px;max-width:120px">
-                <div class="progress-fill" style="width:${r.prom}%;background:${r.color}"></div>
-              </div>
-            </td>
-            <td>${r.total}</td>
-            <td>${fmtDate(r.ultimaFecha)}</td>
-          </tr>`).join('')}
-      </tbody>
-    </table>`;
+    const sub = rs.filter(r=>r.cuadrilla===c);
+    const prom = Math.round(sub.reduce((s,r)=>s+(r.rendimiento||0),0)/sub.length);
+    const ult  = sub.reduce((a,b)=>(a.creadoEn?.seconds||0)>(b.creadoEn?.seconds||0)?a:b);
+    return {c, prom, total:sub.length, ultimaFecha:ult.fecha,
+      color: prom>=80?'var(--success)':prom>=60?'var(--warning)':'var(--danger)'};
+  }).sort((a,b)=>b.prom-a.prom);
+  $('tabla-cuadrillas').innerHTML = `<table>
+    <thead><tr><th>Cuadrilla</th><th>Rendimiento</th><th>Reportes</th><th>Último reporte</th></tr></thead>
+    <tbody>${rows.map((r,i)=>`<tr>
+      <td><strong>${r.c}</strong>${i===0?' 🥇':''}</td>
+      <td><span style="color:${r.color};font-weight:600">${r.prom}%</span>
+        <div class="progress-bar" style="max-width:100px;margin-top:4px">
+          <div class="progress-fill" style="width:${Math.min(r.prom,100)}%;background:${r.color}"></div></div></td>
+      <td>${r.total}</td><td>${fmtDate(r.ultimaFecha)}</td></tr>`).join('')}
+    </tbody></table>`;
 }
 
-function renderUltimosReportes(reportes) {
-  const ultimos = reportes.slice(0, 8);
-  if (!ultimos.length) {
-    $('ultimos-reportes').innerHTML = '<p style="color:var(--text-muted);font-size:.9rem">Sin reportes.</p>';
-    return;
-  }
+function renderUltimos(rs) {
+  const ultimos = rs.slice(0,8);
+  if (!ultimos.length) { $('ultimos-reportes').innerHTML='<p style="color:var(--text-muted);font-size:.9rem">Sin reportes.</p>'; return; }
   $('ultimos-reportes').innerHTML = ultimos.map(r => {
-    const rend = r.rendimiento;
-    const color = rend >= 90 ? 'tag-green' : rend >= 70 ? 'tag-blue' : 'tag-orange';
+    const c = r.rendimiento>=90?'tag-green':r.rendimiento>=70?'tag-blue':'tag-orange';
     return `<div class="entry-item">
-      <div>
-        <strong>${r.cuadrilla}</strong> · <span style="color:var(--text-muted)">${actividadLabel(r.actividad)}</span>
-        <div class="entry-meta">${fmtDate(r.fecha)} · Turno ${r.turno}${r.obs ? ' · ' + r.obs : ''}</div>
-      </div>
+      <div><strong>${r.cuadrilla}</strong> · <span style="color:var(--text-muted)">${actLabel(r.actividad)}</span>
+        <div class="entry-meta">${fmtDate(r.fecha)} · Turno ${r.turno}${r.obs?' · '+r.obs:''}</div></div>
       <div style="text-align:right;white-space:nowrap">
         <div style="font-weight:600">${r.cantidad} ${r.unidad}</div>
-        <span class="tag ${color}" style="margin-top:.3rem;display:inline-block">${rend}%</span>
-      </div>
+        <span class="tag ${c}">${r.rendimiento}%</span></div>
     </div>`;
   }).join('');
 }
