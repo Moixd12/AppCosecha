@@ -188,6 +188,18 @@
   <main>
     <div class="page-title">Dashboard de avance</div>
     <p class="page-sub" id="sup-fecha-label"></p>
+
+< ------ BOTON DE LIMPIEZA ------>
+  <!-- PEGA ESTO AQUÍ -->
+  <div style="display:flex;justify-content:flex-end;margin-bottom:1rem">
+    <button class="btn" style="background:#fee2e2;color:#991b1b;border:1px solid #fca5a5" onclick="limpiarDatos()">
+      🗑️ Limpiar todos los datos
+    </button>
+  </div>
+  <!-- HASTA AQUÍ -->
+
+
+  
     <div class="stat-grid">
       <div class="stat-card">
         <div class="stat-label">Avance global</div>
@@ -218,7 +230,7 @@
 import { initializeApp }                        from "https://www.gstatic.com/firebasejs/12.14.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
                                                 from "https://www.gstatic.com/firebasejs/12.14.0/firebase-auth.js";
-import { getFirestore, collection, doc, getDoc, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp }
+import { getFirestore, collection, doc, getDoc, addDoc, query, where, orderBy, limit, onSnapshot, serverTimestamp, getDocs, deleteDoc }
                                                 from "https://www.gstatic.com/firebasejs/12.14.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -455,6 +467,28 @@ function renderUltimos(rs) {
     </div>`;
   }).join('');
 }
+
+  // ── BOTON DE LIMPIEZA ─────────────────────────────
+  
+window.limpiarDatos = async () => {
+  const confirmar = confirm('¿Seguro que deseas eliminar TODOS los reportes? Esta acción no se puede deshacer.');
+  if (!confirmar) return;
+
+  const segunda = confirm('Segunda confirmación: se borrarán todos los datos permanentemente. ¿Continuar?');
+  if (!segunda) return;
+
+  try {
+    const snap = await getDocs(collection(db, 'reportes'));
+    const borrar = snap.docs.map(d => deleteDoc(doc(db, 'reportes', d.id)));
+    await Promise.all(borrar);
+    alert('✓ Todos los reportes han sido eliminados.');
+  } catch(e) {
+    alert('Error al limpiar: ' + e.message);
+  }
+};
+  //___________________________________________________
+
+  
 </script>
 </body>
 </html>
